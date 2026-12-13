@@ -1,0 +1,9 @@
+{
+  "dependencies": [],
+  "imports": [
+    "Statement.LeanVmGuestCompleteness"
+  ],
+  "source": "set_option Elab.async false\nset_option maxRecDepth 100000\n\nnamespace Contribution\n\nopen LeanVM LeanVM.Parameters LeanVM.Node LeanVM.Guest LeanVM.Guest.Prover\nopen LeanVM.Protocol.Verifier LeanVM.Protocol.KeccakHash\n\ntheorem result :\n    NodeRelation (bytecodeWords guestProgram) (deployedIv guestProgram)\n        ⟨⟨[], [], zeroDigest⟩, ⟨List.replicate 23 0, 0⟩⟩\n        ⟨[], [], [], none, ⟨0, [], 0⟩⟩ ∧\n    DeployedLimits\n        ⟨⟨[], [], zeroDigest⟩, ⟨List.replicate 23 0, 0⟩⟩\n        ⟨[], [], [], none, ⟨0, [], 0⟩⟩ ∧\n    honestPushes (bytecodeWords guestProgram) (deployedIv guestProgram)\n        ⟨⟨[], [], zeroDigest⟩, ⟨List.replicate 23 0, 0⟩⟩\n        ⟨[], [], [], none, ⟨0, [], 0⟩⟩ =\n      [(\"meta\", [1, 1, 1, 1, 1, 1, 1, 1]),\n        (\"fiat_shamir_iv\", digestCells (deployedIv guestProgram)),\n        (\"leaf_defer\", [0]), (\"da_pick\", [1])] := by\n  refine ⟨⟨⟨fun x hx => by simp at hx, fun x hx => by simp at hx,\n      List.Subperm.refl _, List.Subperm.refl _⟩,\n    Or.inl rfl, fun c hc => by simp at hc, ?_⟩,\n    ⟨by decide, by decide, by decide⟩, ?_⟩\n  · show (⟨List.replicate 23 0, 0⟩ : BytecodeClaim).HasZeroPoint\n      (bytecodeWords guestProgram)\n    unfold BytecodeClaim.HasZeroPoint\n    simp [bytecodeWords, guestProgram]\n  · simp [honestPushes, coveragePlan, takeSlots, takeSlotsAll, listPushes, daPick, count, gpow]\n\nend Contribution\n",
+  "theorem": "Contribution.result",
+  "version": 2
+}

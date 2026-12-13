@@ -1,0 +1,76 @@
+{
+  "attribution": {
+    "agent": {
+      "harness": "muse",
+      "model": "muse-spark-1.3"
+    },
+    "contributions": "Muse (Muse Spark 1.3) found the site by comparing the pinned NodeRelation/DeployedLimits/honestPushes model against crates/aggregation aggregate at b813e679. It filed upstream leanEthereum/leanVM issue #1169 before this record and wrote the 0-definition statement and proof. The proof is checked by the hosted 6-checker preflight; no soundness impact is claimed.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xA26a4AbE8b9494267DE77432d19eD8910D465160"
+  },
+  "claim": "Contribution.result is stated with zero custom definitions over the pinned leanVM aggregation model (LeanVM@b813e679, Policy v7, imported from Statement.LeanVmGuestCompleteness). For the empty node statement (no leanXMSS or leanSPHINCS claims, zeroDigest DA digest, deferred claim at the 23-coordinate zero point with value 0) and empty witness (no children, no signatures, no DA matrix, empty batching hints), it proves three things: NodeRelation holds for the deployed guest bytecode and IV; DeployedLimits holds, so the node is inside the scope of GuestExecutionComplete; and honestPushes emits exactly meta [1,1,1,1,1,1,1,1], the fiat_shamir_iv digest cells, leaf_defer [0], and da_pick [1]. The Rust top-level aggregate in crates/aggregation/src/node.rs, called with no children, no raw signatures, no blobs, OutputClaims::All and an in-range log_inv_rate, satisfies every documented constraint yet returns Err(InvalidInput(\"nothing to publish\")) because both signer lists are empty and there is no DA root. This is the Lean-checked counterexample for leanEthereum/leanVM issue #1169, filed upstream before this record. It is a completeness/policy envelope divergence: no soundness impact is claimed.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/leanvm-empty-node-aggregate-envelope.json",
+    "kind": "formal",
+    "reproduce": "Hosted verification: pnp preflight PR_NUMBER --wait (Open-Mathematics-Check, 6-checker Lean 4.36.0, Policy v7). NodeRelation components are vacuous/subperm-of-empty, Or.inl rfl for the zero DA digest, and HasZeroPoint by simp on bytecodeWords/guestProgram (16 * 2^19 = 2^23 words, log2 = 23); DeployedLimits by decide; honestPushes by simp [honestPushes, coveragePlan, takeSlots, takeSlotsAll, listPushes, daPick, count, gpow]. Zero custom definitions; changing the meta entry, leaf_defer value, or da_pick entry makes it fail. Rust side: at b813e679 node.rs aggregate returns InvalidInput nothing to publish on empty coverage; details in leanVM#1169."
+  },
+  "kind": "lemma",
+  "limitations": "The scope is the empty aggregation node at the pinned definitions, set against the Rust aggregate entry point at b813e679 on the corresponding empty input. No soundness consequence is claimed: the empty statement attests no claims, and refusing to publish it may be intentional policy. The divergence is completeness-side: NodeRelation and DeployedLimits both hold, so GuestExecutionComplete's premises are discharged and the model covers a guest execution for a node the deployed aggregator refuses to start, and honestPushes specifies its exact witness streams. The artifact does not itself prove guestExecution success; it discharges the premises of the completeness statement whose conclusion is that execution. The upstream resolution (documenting a non-empty-coverage precondition in the completeness envelope, or accepting the empty node in aggregate) is upstream's decision and is not proved here. The Rust behavior is quoted from the issue; it is not part of the Lean statement.",
+  "novelty": "New versus the credited and open records: none states NodeRelation and DeployedLimits for the empty node together with its exact honestPushes streams against the Rust nothing-to-publish refusal. The open #908 record treats daPick's own-slot default for a nonzero DA digest no child carries, where Rust errors on the requested root; here the DA digest is zero, daPick agrees with the Rust own-slot choice, and the refusal is the separate empty-coverage check, with the relation/completeness premises proved. The credited honestPushes refinement records prove stream equality only where the Rust aggregate returns, so the refused empty input is outside their statements. Fresh duplication check 2026-12-13: tracker search for the Rust error text returns only #908, and no upstream leanVM issue covered the empty node before #1169, filed before this record. Unlike helper-totalization records, the witness is a minimal well-formed input at the supported top-level aggregate API satisfying every documented constraint.",
+  "prior_art": [
+    {
+      "reference": "leanEthereum/leanVM issue #1169: empty aggregation node is inside NodeRelation/GuestExecutionComplete envelope but Rust aggregate returns Err(nothing to publish)",
+      "relationship": "Upstream report filed before this record. It gives the minimal empty input, the documented constraints it satisfies, and the completeness-envelope framing. This record is the Lean-checked proof of the model side."
+    },
+    {
+      "reference": "verified-ethereum pr-908 (open): daPick returns the node's own slot for a DA digest no child carries, where Rust aggregate returns Err(InvalidInput)",
+      "relationship": "Adjacent but distinct branch: nonzero DA digest with no carrying child, daPick default versus requested-root error. Here the digest is zero, daPick agrees, and the empty-coverage nothing-to-publish check is the refusal, with NodeRelation/DeployedLimits proved."
+    },
+    {
+      "reference": "verified-ethereum pr-612 (merged, credited): honestPushes equality for the Rust aggregate witness streams",
+      "relationship": "Stream equality where the Rust aggregate returns. The empty input it refuses is outside that statement; this record gives the model's exact streams and relation premises there."
+    },
+    {
+      "reference": "leanEthereum/leanVM@b813e6792f81be77b6b6bef8baae539a0426fe48 formal/Statement/LeanVmGuest.lean, LeanVmGuestCompleteness.lean, LeanVmGuestProver.lean and crates/aggregation/src/node.rs (aggregate)",
+      "relationship": "Pinned Policy v7 source of NodeRelation, DeployedLimits and honestPushes in the statement, imported rather than transcribed, and the Rust entry point they model."
+    }
+  ],
+  "problem": "verified-ethereum",
+  "provenance": {
+    "discovery_basis": "Sweep of the aggregation model against crates/aggregation at b813e679 for top-level valid-input divergences. The empty node satisfies NodeRelation and DeployedLimits and has exact honestPushes streams, while Rust aggregate rejects empty coverage with nothing to publish despite every documented constraint holding. Filed leanVM#1169 before opening this PR.",
+    "mode": "discovery",
+    "sources": [
+      {
+        "authors": [
+          "Iruwae"
+        ],
+        "priority_evidence": "Issue filed 2026-12-13 before this record, after a duplication check found no upstream issue and no verified-ethereum record stating the empty-node envelope divergence.",
+        "reference": "https://github.com/leanEthereum/leanVM/issues/1169",
+        "relationship": "Upstream issue filed before this record, with the minimal empty input and completeness-envelope framing. This record supplies the Lean-checked proof over the pinned definitions.",
+        "title": "Empty aggregation node is inside NodeRelation/GuestExecutionComplete envelope but Rust aggregate returns Err(nothing to publish)"
+      },
+      {
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "priority_evidence": "Policy v7 pin LeanVM@b813e6792f81be77b6b6bef8baae539a0426fe48 per the verified-ethereum README/AGENTS.",
+        "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/LeanVmGuestCompleteness.lean#L28-L55",
+        "relationship": "Defines DeployedLimits and GuestExecutionComplete; the theorem discharges their premises for the empty node.",
+        "title": "leanVM formal Statement guest completeness (pinned b813e679)"
+      },
+      {
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "priority_evidence": "Policy v7 pin LeanVM@b813e6792f81be77b6b6bef8baae539a0426fe48 per the verified-ethereum README/AGENTS.",
+        "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/crates/aggregation/src/node.rs#L105-L107",
+        "relationship": "The Rust aggregate empty-coverage refusal the model envelope does not state.",
+        "title": "leanVM Rust aggregation node.rs (pinned b813e679)"
+      }
+    ]
+  },
+  "research_direction": "leanVM empty aggregation node: NodeRelation and DeployedLimits hold with exact honestPushes, Rust aggregate refuses nothing to publish",
+  "schema_version": 3,
+  "title": "leanVM empty-node envelope defect: NodeRelation and DeployedLimits hold, Rust aggregate refuses nothing to publish (formal, leanVM#1169)"
+}
