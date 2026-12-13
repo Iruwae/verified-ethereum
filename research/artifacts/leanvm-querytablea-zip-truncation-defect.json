@@ -1,0 +1,9 @@
+{
+  "dependencies": [],
+  "imports": [
+    "Statement.Prover.Whir"
+  ],
+  "source": "set_option Elab.async false\nset_option maxRecDepth 100000\n\nnamespace Contribution\n\nopen LeanVM.Parameters\nopen LeanVM.Prover\n\ntheorem result :\n    queryTableA 0 [0] [] = #[0] ∧\n    queryTableA 0 [0, 0] [1] = queryTableA 0 [0] [1] ∧\n    (∀ (m : ℕ) (queries : List ℕ),\n      queryTableA m queries [] = Array.replicate (2 ^ m) 0) ∧\n    (∀ (m : ℕ) (weights : List E),\n      queryTableA m [] weights = Array.replicate (2 ^ m) 0) := by\n  refine ⟨rfl, rfl, ?_, ?_⟩\n  · intro m queries\n    rfl\n  · intro m weights\n    cases weights with\n    | nil => rfl\n    | cons w ws => rfl\n\nend Contribution\n",
+  "theorem": "Contribution.result",
+  "version": 2
+}
