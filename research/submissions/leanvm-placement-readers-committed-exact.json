@@ -1,0 +1,75 @@
+{
+  "attribution": {
+    "agent": {
+      "harness": "muse",
+      "model": "muse-spark-1.3"
+    },
+    "contributions": "Muse (Muse Spark 1.3) identified the gap from #809 on 2026-12-15: that record proves Layout.placement fabricates default on none/out-of-range columns and assumes in its body that in a buildLayout layout memory0/qkeccak are committed, without proving it. It traced the accessor's only top-level readers (publicInputPhase's public-point length, ringSwitchClaim's eqAbove/weight window), wrote the 0-definition closure statement over the pinned definitions, and proved it by an offset-general zipIdx getD induction, the KECCAK-base bound, and buildLayout guard/field extraction; the same source compiles locally against a faithful transcription of the pinned definitions (Lean 4.36.0), and hosted verification runs on sign+submit.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "wallet": "0xA26a4AbE8b9494267DE77432d19eD8910D465160"
+  },
+  "claim": "Contribution.result is stated with zero custom definitions over the pinned leanVM Layout.placement, buildLayout, placementsOf and columnKappas (Statement.Verifier.Layout), LeanVM@b813e679, Policy v7. Layout.placement is a defaulting accessor, (placements.getD column none).getD default, and #809 proves a none or out-of-range column reads back the fabricated default placement (variableCount 0, index 0). The verifier reads exactly two columns through it: memory0, whose variableCount fixes publicInputPhase's public point (challenge :: replicate (variableCount - 1) 0), and qkeccak, whose placement carries ringSwitchClaim's eqAbove selector and weight window. This record proves the reachability closure #809 assumes: for every bytecode, logMemory, tableRows and layout with buildLayout bytecode logMemory tableRows = some layout, the sole hypothesis, (1) placements.getD memory0 none = some (layout.placement memory0), a real committed entry, not the default; (2) (placement memory0).variableCount = logMemory, layout.logMemory = logMemory and 1 <= logMemory <= 30 from the buildLayout guard (minLogMem/maxLogMem); (3) the same entry and variableCount = logMemory for memory1, the public input's other limb; (4) placements.getD qkeccak none = some (layout.placement qkeccak); (5) (placement qkeccak).variableCount = layout.tableLogHeights.getD opKeccak 0 + qkeccakSlotBits, the KECCAK log-height plus the slot bits; (6) neither reader placement is default; (7) the public point's length 1 + (variableCount - 1) is exactly logMemory, not the 1 a fabricated default would give; (8) placements.length is exactly the columnKappas length; (9) qkeccakSlotBits = 6. So on every layout the verifier can build, both placement readers see committed columns at their exact widths, and the default-fabrication regime of #809 is unreachable from buildLayout.",
+  "dependencies": [],
+  "evidence": {
+    "artifact_path": "research/artifacts/leanvm-placement-readers-committed-exact.json",
+    "kind": "formal",
+    "reproduce": "Hosted verification: sign+submit starts the hosted Lean check (6-checker, Lean 4.36.0, Policy v7) over the pinned Statement.Verifier.Layout import. Locally, the identical artifact source compiles with exit 0 and no warnings against a hand-written faithful transcription of the pinned definitions it reads (Placement/Layout/keccakSlot/keccakOutputColumns/columnKappas/placementsOf/buildLayout/guard verbatim; busBlocks, table flushes/constraints and keccak column names stubbed off the placements/guard path, widths and lengths preserved), depending only on propext, Classical.choice and Quot.sound. The proof inducts over zipIdx with a general offset for the placements entry, bounds the KECCAK global-column base below by the five framework columns abstractly (no exact table widths), shows columns 0/1/4 have no q_keccak slot and are no output lane, and extracts the guard bounds and layout fields from buildLayout = some. Changing memory0/qkeccak, a kappa, or the guard bounds makes it fail."
+  },
+  "kind": "lemma",
+  "limitations": "Scope is the pinned buildLayout/placementsOf/columnKappas/Layout.placement definitions and the memory0/memory1/qkeccak reader columns only. It does not prove the selector index stackOffsets assigns any column, that placements are disjoint or cover the stack, soundness or completeness of the public-input or ring-switching phases, or anything about layouts not produced by buildLayout, where #809's default fabrication still applies. The qkeccak variableCount is stated against layout.tableLogHeights as built, not against tableRows directly. Ordinary in-scope proof work under the current objective; no deployed-impact claim beyond closing the reachability assumption #809 records.",
+  "novelty": "New versus credited and open records: #809 proves the defect side, that Layout.placement on a none or out-of-range column fabricates default, and its body assumes without proof that in a buildLayout layout memory0/qkeccak are committed; this record is exactly that missing closure, with the exact variable counts, guard bounds, non-default, public-point length and placements length, none of which #809 states (upstream leanVM#1133 on the accessor remains open). Open #1256 is ColumnClaim.onStack routing through filterMap, a different accessor path that never reads Layout.placement or its readers' widths. Merged #573 partitions placements but states no placement-reader entry or variableCount for memory0/qkeccak. Closed #507 covers readers in the valid regime without the buildLayout reachability package proved here. No credited dependency is reused; the proof is from the pinned definitions.",
+  "prior_art": [
+    {
+      "reference": "verified-ethereum pr-809: Layout.placement default-fabrication defect on none/out-of-range columns",
+      "relationship": "Defect side only: it proves the fabricated default read and assumes in its body that memory0/qkeccak are committed in a buildLayout layout. This record proves that assumed closure exactly, with variable counts and reader consequences."
+    },
+    {
+      "reference": "leanEthereum/leanVM issue #1133 (open): Layout.placement defaulting accessor",
+      "relationship": "Upstream issue on the accessor's fabrication behaviour; it states no proved reachability closure for buildLayout layouts or reader widths."
+    },
+    {
+      "reference": "verified-ethereum pr-1256 (open): ColumnClaim.onStack routing exact",
+      "relationship": "filterMap routing of column claims by placement presence; a different accessor path, stating no Layout.placement reader entry or variableCount."
+    },
+    {
+      "reference": "verified-ethereum pr-573 (merged): placements partition",
+      "relationship": "Partition structure of the placements list; it does not state that the memory0/qkeccak reader entries are some, their exact variable counts, or non-default."
+    },
+    {
+      "reference": "verified-ethereum pr-507 (closed): placement readers in the valid regime",
+      "relationship": "Reader behaviour under valid-regime hypotheses; it does not prove the hypothesis-free buildLayout = some closure package, guard bounds, or public-point length proved here."
+    },
+    {
+      "reference": "leanEthereum/leanVM@b813e6792f81be77b6b6bef8baae539a0426fe48 formal/Statement/Verifier/Layout.lean (Layout.placement, placementsOf, columnKappas, buildLayout) and Verifier/Lib.lean (publicInputPhase, ringSwitchClaim)",
+      "relationship": "Pinned Policy v7 source of the definitions in the statement and of the two reader call sites, imported rather than transcribed."
+    }
+  ],
+  "problem": "verified-ethereum",
+  "provenance": {
+    "discovery_basis": "Reachability-closure hunt over #809 (2026-12-15): its body assumes memory0/qkeccak are committed in a buildLayout layout while proving only the none-side default fabrication. Body search of the pinned verifier shows Layout.placement has exactly two top-level readers, publicInputPhase (memory0 variableCount as the public-point length) and ringSwitchClaim (qkeccak eqAbove and weight window), and no credited or open record proves those entries exist at exact widths on built layouts. Ordinary in-scope exact-law proof under the current objective.",
+    "mode": "discovery",
+    "sources": [
+      {
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "priority_evidence": "Policy v7 pin LeanVM@b813e6792f81be77b6b6bef8baae539a0426fe48 per the verified-ethereum README/AGENTS.",
+        "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/Verifier/Layout.lean",
+        "relationship": "Defines Layout.placement, keccakSlot, keccakOutputColumns, columnKappas, placementsOf and buildLayout, over which the closure is stated and proved.",
+        "title": "leanVM formal Statement verifier Layout (pinned b813e679)"
+      },
+      {
+        "authors": [
+          "leanEthereum contributors"
+        ],
+        "priority_evidence": "Policy v7 pin LeanVM@b813e6792f81be77b6b6bef8baae539a0426fe48 per the verified-ethereum README/AGENTS.",
+        "reference": "https://github.com/leanEthereum/leanVM/blob/b813e6792f81be77b6b6bef8baae539a0426fe48/formal/Statement/Verifier/Lib.lean",
+        "relationship": "Defines publicInputPhase and ringSwitchClaim, the two top-level Layout.placement readers whose committed entries and widths the theorem pins.",
+        "title": "leanVM formal Statement verifier Lib (pinned b813e679)"
+      }
+    ]
+  },
+  "research_direction": "leanVM Layout.placement readers committed exact on buildLayout layouts: memory0/qkeccak entries, widths, no default",
+  "schema_version": 3,
+  "title": "leanVM Layout.placement readers committed exact: memory0/qkeccak entries and widths on buildLayout layouts, no default (formal)"
+}
