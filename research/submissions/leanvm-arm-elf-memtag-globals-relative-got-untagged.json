@@ -1,0 +1,71 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "counterexample",
+  "title": "leanVM verifyArmElf accepts DT_AARCH64_MEMTAG_GLOBALS: resolveGotSlot certifies untagged RELATIVE GOT value (formal)",
+  "claim": "Theorem Contribution.result over pinned leanVM@1dc254984ed1 Bridge.Elf.Arm.BinaryBridge and Bridge.Elf.Binary.Elf64: there exist ELF bytes bs and an ArmElfSpec/layout such that verifyArmElf accepts bs; Elf64.parse bs has PT_DYNAMIC entries exactly [(7,0x20480),(8,24),(9,24),(0x70000009,0),(0x7000000d,0x20470),(0x7000000f,3)] (DT_RELA/DT_RELASZ/DT_RELAENT plus DT_AARCH64_MEMTAG_MODE=0 synchronous, DT_AARCH64_MEMTAG_GLOBALS, DT_AARCH64_MEMTAG_GLOBALSSZ=3); its sole relocation is R_AARCH64_RELATIVE (type 1027, symIdx 0) at GOT slot 0x20498 with addend 0x204a0; the 3 descriptor bytes at file offset 0x470 are d1 84 04 (ULEB128 0x10251 = (8266<<3)|1, one 16-byte tagged global at 0x204a0); the GOT slot initially holds 0; and File.resolveGotSlot at AARCH64_PAGE_SIZE returns exactly 0x204a0. bs is a concrete ET_DYN EM_AARCH64 PIE: proved adrp/add/ret function at 0x200 in an R+X PT_LOAD, 8-byte rodata at 0x10300 in an R PT_LOAD with PT_INTERP, writable PT_LOAD at 0x20400 holding PT_DYNAMIC, the descriptor, the RELA entry, the GOT slot and the tagged global, covered by PT_GNU_RELRO, non-executable PT_GNU_STACK, no section headers. Per the Arm MemtagABI ELF extension the loader must assign a random allocation tag to the described global before relocations and R_AARCH64_RELATIVE is extended to LDG(Delta+A+*P)-*P, so with *P=0 the loader stores LDG(load_bias+0x204a0), the addend with the loader-chosen allocation tag materialised, not the exact untagged value resolveGotSlot certifies.",
+  "novelty": "Objective connection: Wave 2 priority #1 is repo-wide bug-hunting at supported top-level entry points; verifyArmElf is the AArch64 linked-ELF validator and File.resolveGotSlot (consumed by armCallersOf) certifies exact GOT values. Root defect: parseDynamic implements an explicit rejection policy for unsupported relocation mechanisms (DT_TEXTREL/DF_TEXTREL, DT_REL, DT_RELR, non-RELA DT_PLTREL) and validateRelativeRela hardens the one accepted RELATIVE form (symIdx=0, addend>=0, returns the addend), but the MemtagABI tags that change that accepted relocation's value semantics are not recognised at all and fall through the tag loop unrecorded. This is not a hidden relocation record or a packed table: the RELATIVE entry is parsed, touches exactly the certified RELRO GOT slot, and passes every existing check, yet its loader-written value is tag-materialised by descriptor-driven global tagging the model never reads. Collision check 2026-12-29: all-state GitHub search of MuncleUscles/verified-ethereum for MEMTAG, DT_AARCH64_MEMTAG and MEMTAG_GLOBALS returns zero PRs, and leanEthereum/leanVM search for MEMTAG returns zero; nearest neighbours disclosed in prior_art are distinct tags/mechanisms.",
+  "prior_art": [
+    {
+      "reference": "leanEthereum/leanVM@1dc254984ed1ec6e8256bced8fe210871df777e2 formal/Bridge/Elf/Binary/Elf64.lean parseDynamic tag loop, validateRelativeRela, File.resolveGotSlot; formal/Bridge/Elf/Arm/BinaryBridge.lean verifyArmElf/armCallersOf",
+      "relationship": "The pinned code under discussion; the theorem is about these exact definitions, the tag loop's rejection policy, and the exact addend resolveGotSlot returns."
+    },
+    {
+      "reference": "Arm MemtagABI ELF extension (ARM-software/abi-aa, memtagabielf64): DT_AARCH64_MEMTAG_MODE 0x70000009, DT_AARCH64_MEMTAG_GLOBALS 0x7000000d, DT_AARCH64_MEMTAG_GLOBALSSZ 0x7000000f; descriptor ULEB128 encoding; extended R_AARCH64_RELATIVE LDG(Delta+A+*P)-*P",
+      "relationship": "Normative counterpart: loader tags described globals with a random allocation tag before relocations and materialises the tag into RELATIVE GOT entries."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/6187",
+      "relationship": "Merged neighbour (run6c): DT_AARCH64_AUTH_RELR packed signed relocation table ignored, bypassing the DT_RELR rejection. Distinct root: a hidden packed relocation table, not descriptor-driven tagging changing an already-parsed RELATIVE relocation's value."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/5176",
+      "relationship": "Closed neighbour: DT_AARCH64_PAC_PLT loader signing of PLT GOT entries. Distinct tag and mechanism (PLT/JUMP_SLOT authentication), not Memtag global descriptors or RELATIVE data GOT slots."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/5020",
+      "relationship": "Closed neighbour: Arm GOT slot whose RELATIVE addend target is unchecked. Here the addend is exactly validated and RELRO/lazy-binding checks pass; only Memtag extended semantics changes the stored value."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/3251",
+      "relationship": "Merged neighbour: IRELATIVE relocations execute unverified resolvers. Distinct mechanism; this witness has no IRELATIVE entry and no resolver call."
+    }
+  ],
+  "research_direction": "Bridge linked-ELF verification: MemtagABI global descriptors and extended RELATIVE GOT value semantics on AArch64.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/1dc254984ed1ec6e8256bced8fe210871df777e2/formal/Bridge/Elf/Binary/Elf64.lean",
+        "title": "Pinned source",
+        "authors": [
+          "leanVM contributors"
+        ],
+        "relationship": "parseDynamic tag loop (Memtag tags absent), validateRelativeRela returning the addend, File.resolveGotSlot exact-value certification.",
+        "priority_evidence": "Pinned leanVM commit 1dc254984ed1ec6e8256bced8fe210871df777e2; collision sweep 2026-12-29 over all-state GitHub search found no MEMTAG entry in MuncleUscles/verified-ethereum or leanEthereum/leanVM."
+      },
+      {
+        "reference": "https://github.com/ARM-software/abi-aa/blob/main/memtagabielf64/memtagabielf64.rst",
+        "title": "Arm MemtagABI ELF extension",
+        "authors": [
+          "Arm"
+        ],
+        "relationship": "Defines the DT_AARCH64_MEMTAG_* tags, compressed global descriptors, loader tagging order, and extended R_AARCH64_RELATIVE semantics.",
+        "priority_evidence": "Tag values 0x70000009/0x7000000d/0x7000000f, descriptor encoding (distance in 16-byte granules shifted left 3, low 3 bits size), and LDG(Delta+A+*P)-*P."
+      }
+    ],
+    "discovery_basis": "Auditing parseDynamic's tag loop and validateRelativeRela against the AArch64 processor-specific dynamic-tag space: the rejection policy covers TEXTREL/REL/RELR/PLTREL, but the MemtagABI trio is absent from Elf64.lean, so a descriptor-tagged global plus an ordinary RELATIVE GOT entry falls through with the exact untagged addend certified. Built a minimal ET_DYN AArch64 PIE witness on the run6c mini-ELF shape, kernel-checked verifyArmElf acceptance plus exact dynEntries/relas/resolveGotSlot values, and collision-checked 2026-12-29 against open, credited and all-state records."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/leanvm-arm-elf-memtag-globals-relative-got-untagged.json",
+    "reproduce": "Lean 4.36.0: extract artifact source, prepend 'module' and 'public import Bridge.Elf.Arm.BinaryBridge' (leanVM@1dc254984ed1), run lean --trust=0; Contribution.result checks by decide +kernel in ~53s with axioms exactly propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA26a4AbE8b9494267DE77432d19eD8910D465160",
+    "contributions": "Found the unrecognised DT_AARCH64_MEMTAG_GLOBALS tags in pinned Elf64.parseDynamic, constructed the ET_DYN AArch64 PIE witness with Memtag descriptor and RELATIVE GOT slot, and proved the existential statement. Work done by an AI coding agent operated by the account holder.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "One concrete witness: ET_DYN PIE, one 16-byte tagged global, one RELATIVE GOT entry, synchronous Memtag mode, stripped section headers (descriptor reached via DT_AARCH64_MEMTAG_GLOBALS). Honest scope: the MemtagABI document is Alpha quality and Android/LLD is the principal implementation path; mainline glibc global tagging is incomplete, so the claim is AArch64 ELF ABI conformance plus an unmodelled loader-written value channel, not that every glibc build today tags the global. The allocation tag is loader-chosen and may be zero on a given load; the defect is that resolveGotSlot certifies one exact untagged value where the ABI value is tag-materialised and not determined by the ELF bytes. No fix is proposed; rejecting the Memtag tags in parseDynamic or refusing RELATIVE resolution when they are present would close it."
+}
