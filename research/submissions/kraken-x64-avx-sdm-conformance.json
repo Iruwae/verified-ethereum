@@ -1,0 +1,79 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "Kraken x86-64 vector semantics equal the Intel SDM: all 26 AvxOperation constructors, with the SHA alignment defect",
+  "claim": "Closes the last uncovered x64 surface of the formal/LIMITATIONS.md and TCB.md item that the leanVM machine-code proofs trust Kraken's instruction semantics. Credited #5252 (28 flag-writing scalar operations plus flags of the other 21) and #5512 (data results of those 21) cover all 49 scalar Operation constructors and state that vector instructions are out of scope; KrakenAvxSdm.avx_conformance (Kraken@6930e39c) proves the remaining 26 AvxOperation constructors, so every Instr constructor now has an SDM conformance record. This is a revision of this PR's first formulation, which hosted verification stopped at the 32,768-byte canonical statement pilot limit (81,917 bytes, merit not judged); the statement is factored to 30,009 canonical bytes with zero candidate-defined constants in the statement. (1) Characterizations stated once, for every AvxWidth: a checked memory load/store faults gp_unaligned exactly when the address is not a multiple of the operand byte width; a legacy register write preserves every bit above the operand width in the full 512-bit register (mask formula written out) while a VEX/EVEX register write clears them; packedBinOp is lane-wise over 32-bit lanes; sseBinOp is the SDM binary32 operation under the named default MXCSR (round-to-nearest-even, denormals preserved, exceptions masked, a NaN operand propagated quieted with the first operand winning, an invalid operation giving the default QNaN 0xffc00000); shuffleBytes is the PSHUFB byte select within each 16-byte block with the index top bit zeroing; ternaryLogic is bit selection by the imm8 truth table. (2) Every one of the 26 constructors is pinned, for every register or memory operand, immediate, label environment, address size, state and continuation, to its SDM regime and data operation: MOVUPS/MOVDQU legacy unaligned, MOVAPS/MOVDQA legacy aligned on both sides, VMOVUPS/VMOVDQU/VMOVDQU32 VEX/EVEX unaligned, VMOVDQA32 aligned, ADDPS/SUBPS/PADDD/PSHUFB/PSHUFD/PALIGNR/PBLENDW legacy writes with aligned memory sources, VPADDD/VPRORD (rotate count mod 32)/VPSRLD (counts at least 32 give zero lanes)/VPTERNLOGD VEX/EVEX writes with unaligned sources, VMOVD/VMOVQ in and out zero-extending above the moved bits, VZEROUPPER, and SHA256RNDS2 (implicit XMM0 round constants)/SHA256MSG1/SHA256MSG2 legacy writes. (3) The one deviation from the SDM is a named existential conjunct, not hidden in (2): the three SHA instructions check source alignment (Semantics.lean checkAlign=true) and fault gp_unaligned at the concrete unaligned address 0x1001, where the SDM m128 source of the SHA instructions carries no 16-byte alignment requirement. Axioms: propext, Classical.choice, Quot.sound.",
+  "novelty": "The scalar x86-64 conformance records #5252/#5512 explicitly leave vector instructions out of scope, and no merged record states AvxOperation.interp against the manual: a fresh 2026-12-31 all-state search of MuncleUscles/verified-ethereum for AvxOperation and AVX conformance returns only this PR, its closed predecessor #6404, single-instruction exact frontiers and parser records (nearest neighbours disclosed in prior_art), none comparing the whole interpreter with the SDM operation, upper-bit and alignment rules. Revision history, no merit verdict yet on any formulation: #6404 closed at hosted stage 1 (inline match elaborated to a candidate-defined match auxiliary, no_self_defs_in_statement); this PR's first head then stopped at the canonical statement pilot limit. The factored statement keeps the same 26-constructor coverage and SHA exception, stating the alignment, upper-bit, packed-lane, SSE, byte-shuffle and ternary-logic rules once as characterizations and pinning each constructor to its regime and data operation, at 30,009 canonical bytes measured by replicating the verifier's notation-free rendering (validated against credited #5512 at 30,291 bytes). The proof source additionally contains the full SDM lane-formula lemmas for every constructor (the c_* lemmas: bit characterisation of ofLanes, lane characterisation of packedBinOp by functional induction, ternaryLogic truth-table bit, 512-bit legacy-preserve mask against replaceLow, SHA Sigma/sigma/Ch/Maj rounds and schedule written out), so the data semantics of the named helpers shuffleDwords/alignBytes/blendWords/mapLanes/Sha256 are proved against the manual in the same source even where the canonical statement names the helper. The SHA alignment fault was previously reported standalone (#4730/#3842, merit-rejected); here it is not the claim but the single named exception inside a complete 26-constructor conformance statement, which is what makes the conformance claim honest and checkable.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/5252 (credited/merged)",
+      "relationship": "Scalar conformance for the 28 flag-writing Operation constructors plus flag preservation of the other 21; its limitations state vector instructions are out of scope. This record closes exactly that stated remainder for AvxOperation; no scalar statement or lemma is restated."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/5512 (credited/merged)",
+      "relationship": "Data results of the 21 non-flag scalar operations and every effective address. Together with #5252 it completes Operation; this record completes the other Instr branch, AvxOperation."
+    },
+    {
+      "reference": "https://github.com/kevaundray/kraken/blob/6930e39c710ac5e5307612e985f97520858023ab/Kraken/X64/Semantics.lean",
+      "relationship": "AvxOperation.interp, loadAvx/storeAvx alignment checks, setAvxLegacy/setAvx upper-bit writes, packedBinOp/ofLanes/shuffle/align/blend/ternaryLogic and Sha256 helpers: the definitions on the left-hand sides. The SHA checkAlign=true sites are lines 995-1008 at the pin."
+    },
+    {
+      "reference": "https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html",
+      "relationship": "Intel SDM volume 2 instruction operation and exceptions sections for the SSE/AVX/AVX-512/SHA forms named in the claim, transcribed inline lane by lane; upper-bit rules from the VEX/EVEX encoding chapters, default MXCSR from volume 1."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/6108 (merged 2026-12-28), pull/6279 (merged 2026-12-29)",
+      "relationship": "Exact frontiers of the ofLanes/mapLanes/shuffle helpers and of Sha256 rounds2/msg1/msg2 fibers, in Kraken's own terms. Overlap in subject; neither compares AvxOperation.interp with the SDM, upper bits or alignment, and no statement here is imported from them."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/6007, pull/4315, pull/4537, pull/4760 (closed)",
+      "relationship": "Single-instruction frontiers: ADDPS/SUBPS without MXCSR, VPADDD upper bits and alignment, VPRORD/VPSRLD counts, MOVDQU/VMOVDQU upper bits. Each covers one constructor in Kraken's terms; this record proves all 26 against the manual in one statement."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/4730, pull/3842 (closed, merit-rejected)",
+      "relationship": "Standalone reports of the SHA unaligned-source fault. Disclosed as the same root defect; it appears here only as the named exception conjunct of the complete conformance statement, not as a standalone claim."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/5686 (closed, merit-rejected), pull/4464 (credited)",
+      "relationship": "AArch64 conformance precedent and its credited four-definition counterpart. Different architecture and definitions; cited because pure conformance has been rejected before when it named no documented gap, whereas #5252/#5512 document this exact vector remainder."
+    }
+  ],
+  "research_direction": "Closing the formal/LIMITATIONS.md and TCB.md gap for Kraken x86-64 semantics: the vector AvxOperation surface left out of scope by credited #5252/#5512.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/kevaundray/kraken/blob/6930e39c710ac5e5307612e985f97520858023ab/Kraken/X64/Semantics.lean",
+        "title": "Kraken x86-64 semantics (Lean)",
+        "authors": [
+          "Kraken contributors"
+        ],
+        "relationship": "Imported module; AvxOperation.interp and its helpers are the left-hand sides of the equalities.",
+        "priority_evidence": "Pinned commit 6930e39c710ac5e5307612e985f97520858023ab, the Kraken pin of the current verified-ethereum policy."
+      },
+      {
+        "reference": "https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html",
+        "title": "Intel 64 and IA-32 Architectures Software Developer's Manual",
+        "authors": [
+          "Intel"
+        ],
+        "relationship": "Normative counterpart: volume 2 operation/exceptions sections and volume 1 MXCSR and upper-bit rules, transcribed inline in the statement.",
+        "priority_evidence": "SDM instruction pages for MOVUPS/VMOVUPS/MOVAPS/ADDPS/SUBPS/MOVDQU/MOVDQA/PADDD/PSHUFB/PSHUFD/PALIGNR/PBLENDW/VMOVDQU/VMOVD/VMOVQ/VZEROUPPER/SHA256RNDS2/SHA256MSG1/SHA256MSG2/VMOVDQU32/VMOVDQA32/VPADDD/VPRORD/VPSRLD/VPTERNLOGD."
+      }
+    ],
+    "discovery_basis": "Listed the 26 AvxOperation constructors against credited #5252/#5512, whose limitations leave vector instructions out of scope, and collision-checked fresh 2026-12-30 over all-state GitHub search (AvxOperation, AVX conformance, sha256rnds2, SHA alignment): only single-instruction frontiers, parser records and the rejected standalone SHA alignment reports, no whole-interpreter SDM conformance. Built the lane-formula statement on the #5252 pattern (one universal theorem, SDM formulas inline as lets, baseline-only imports), proved it locally with Lean 4.36.0 --trust=0 against the pinned Kraken modules, and checked axioms are exactly propext, Classical.choice, Quot.sound."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/kraken-x64-avx-sdm-conformance.json",
+    "reproduce": "Run pnp check research/submissions/kraken-x64-avx-sdm-conformance.json --lean with the pinned verified-ethereum configuration. The declaration is KrakenAvxSdm.avx_conformance. Locally: prepend 'module' and 'public import Kraken.X64.Semantics' (Kraken@6930e39c) to the artifact source and run Lean 4.36.0 --trust=0; it checks in about 12s with axioms exactly propext, Classical.choice, Quot.sound, zero candidate-defined constants in the statement, and 30,009 canonical statement bytes under the verifier's notation-free rendering."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA26a4AbE8b9494267DE77432d19eD8910D465160",
+    "contributions": "Selected the AvxOperation remainder left by credited #5252/#5512, transcribed the SDM lane, upper-bit and alignment rules, designed the 26-constructor statement with the SHA alignment exception conjunct, factored it under the canonical statement pilot limit after the first formulation stopped there, and proved it in Lean. Work done by an AI coding agent operated by the account holder; Kraken's semantics are by the Kraken contributors.",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The manual is prose and pseudocode; its transcription is by hand and must be compared by reading. Operand evaluation is Kraken's on both sides: effective addresses, memory loads/stores and their access checks, immediate decoding, and the GP register file behind vmovIn/vmovOut. Statement factoring, disclosed: to fit the canonical pilot limit, the theorem characterizes the alignment, upper-bit, packed-lane, SSE floating-point, PSHUFB and VPTERNLOGD semantics inline and names Kraken's shuffleDwords/alignBytes/blendWords/mapLanes/Sha256 data helpers for the remaining operations; their full SDM lane formulas are proved in the source's c_* lemmas but are not themselves conjuncts of the canonical statement. Named assumptions and extensions, none silently claimed as SDM: ADDPS/SUBPS under the default MXCSR only (round-to-nearest-even, FTZ/DAZ off, exceptions masked); Kraken has no MXCSR state, so other rounding modes and FP exception flags are out of scope. EVEX write masking, broadcasting and rounding control are absent from Kraken's syntax, so only unmasked forms are covered. Widths and forms with no encoding follow the same formulas as Kraken's extension: legacy SSE and SHA forms at 256/512 bits, memory destinations of legacy arithmetic/shuffle forms, vmovIn/vmovOut/vmovq above 128 bits and at GP widths other than 32/64, VPRORD/VPSRLD/VPTERNLOGD below 512 bits. Coverage honesty: the pinned leanVM verifier programs contain no vector instructions (#5252) and the pinned decoder rejects VEX/EVEX/SSE forms, so this closes the trusted-semantics surface for completeness of the Instr type; it does not claim a currently executed verifier path depends on these 26 constructors, and the SHA alignment fault is a latent semantics defect, not a demonstrated verifier miscompilation. Decoding, parsing, canonical-address and segment faults, timing and the processor itself are out of scope."
+}
