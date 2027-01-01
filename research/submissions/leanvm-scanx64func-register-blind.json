@@ -1,0 +1,62 @@
+{
+  "schema_version": 3,
+  "problem": "verified-ethereum",
+  "kind": "lemma",
+  "title": "leanVM scanX64Func register/width/index blindness: .rodata and GOT callee invented from rbx bytes against rax expected (formal)",
+  "claim": "Contribution.result is a formal counterexample against pinned leanVM@10faa2fc NativeRustcX64.BinaryBridge.scanX64Func (formal/Bridge/Elf/X64/BinaryBridge.lean), the self-discovery scan behind discoverX64ElfLayout/checkLinkedElfX64 that reports callees, GOT slots and .rodata label addresses from a decoded x86-64 function. The scan dispatches only on the shape of the expected/decoded operation pair and extractRipAddrRef/extractGotAddrRef read only base+disp: the decoded destination register, the operation width and the expected address index are never checked against the expected instruction. In one PT_LOAD at 0x400000, against expected programs that all name rax: (1) bytes lea rbx,[rip+0x10] (decode pinned, destination rbx) vs expected lea rax,[rip+t] report t=0x400017; (2) bytes mov ebx,[rip+0x10] (decode pinned W32/rbx) vs expected mov rax,[rip+t] W64 report t=0x40001E, width and destination both unchecked; (3) bytes mov rbx,[rip+0x10] with slot 0x400027 holding 0x400100 vs expected mov rax,g@GOTPCREL report GOT slot g=0x400027 and callee g=0x400100 although the GOT value is loaded into rbx; (4) bytes add rbx,[rip+0x10] and movzx rbx,byte[rip+0x10] vs the rax forms report t=0x400047 and t=0x400050, the ALU and movzx arms wildcard the destination the same way; (5) bytes lea rax,[rip+0x10] vs expected lea rax,[rip+rcx*8+t] report t=0x40005F although the scaled index rcx*8 is ignored by the extractor. Every reference-recording arm (lea, mov load, mov GOT, ALU, movzx) plus width and index is covered in one statement; no self-defined declaration occurs in the root statement. Downstream verifyX64Elf matching fails closed on such slices, so the practical effect is a wrong discovered layout / rejection in checkLinkedElfX64, not certification of the wrong address.",
+  "novelty": "Fresh duplicate searches 2027-01-01 (all states, MuncleUscles/verified-ethereum): 'scanX64Func register', 'register blindness x64', 'invented rodata scan', 'scanX64Func destination', 'extractRipAddrRef index', 'GOT callee invented scan' and 'scanX64Refs' returned no hit. Nearest neighbours are the opposite direction or a different function, disclosed in prior_art: omission blind spots where the scan misses references (#3883 merged, #5323 closed), extractor fiber frontier (#3787 closed), duplicate-copy GOT gates (#3812/#6429 open), and the AArch64 invention sibling scanArmRefs (#6606 merged, different architecture, function, operation set and root-cause site). This is the first x86-64 invention-direction result for scanX64Func: references reported that the decoded bytes never form into the expected register, including an invented GOT callee, across all five reference-recording arms in one statement.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/6606",
+      "relationship": "Credited AArch64 scanArmRefs register blindness (merged): invention direction on Arm (ADD/LDR base, ADRP destination); different architecture, function and arms. This claim is the x64 scanX64Func counterpart with lea/mov/GOT/ALU/movzx arms, width and index blindness, and an invented GOT callee."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/3883",
+      "relationship": "Merged x86-64 .rodata discovery blind spot: omission direction (scan misses references from five read-only RIP-relative opcodes). Opposite direction to this invention result."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/5323",
+      "relationship": "Closed GOT discovery blind spot: scanX64Func discards GOT references from ALU/lea/push (omission). This claim reports GOT slot+callee invented from a wrong-register load."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/3787",
+      "relationship": "Closed exact frontier of x86-64 ELF reference extraction (label-addend fiber, GOT/RIP acceptance): extractor-level laws, not register/width/index blindness of the scan dispatch."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/verified-ethereum/pull/3812",
+      "relationship": "Open duplicate-copies GOT tail-call gate blindness: different function (duplicate-copy gate), not scanX64Func reference invention."
+    }
+  ],
+  "research_direction": "Bug hunt in Bridge.Elf.X64.BinaryBridge.scanX64Func: register/width/index blindness of the discovery arms, concrete PT_LOAD witnesses.",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/leanEthereum/leanVM/blob/10faa2fcad8ff4b03b049d722e8d1549497084e7/formal/Bridge/Elf/X64/BinaryBridge.lean",
+        "title": "leanVM Bridge Elf X64 BinaryBridge at the track pin",
+        "authors": [
+          "leanEthereum/leanVM contributors"
+        ],
+        "relationship": "scanX64Func, extractRipAddrRef and extractGotAddrRef definitions under test; decodeX64Instr pins the decoded destination/width in two conjuncts.",
+        "priority_evidence": "leanVM pin 10faa2fc long predates this submission; the counterexample theorem and proof are original to this record."
+      }
+    ],
+    "discovery_basis": "Multi-lane hunt 2027-01-01 after own run13 splice merit-rejected: calibrated against newest merged verdicts (#6606 scanArmRefs invention credited, #6624/#6662/#6674 exact frontiers, splice template rejected), screened Spec/Kraken-WP/soundness lanes, chose the x64 invention-direction scan defect as the strongest discrepancy candidate; duplicate-screened fresh in all states and read nearest neighbours' semantics before building."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/leanvm-scanx64func-register-blind.json",
+    "reproduce": "pnp check research/submissions/leanvm-scanx64func-register-blind.json with the pinned verified-ethereum config; artifact source compiles under Lean 4.36.0 --trust=0 importing Bridge.Elf.X64.BinaryBridge only, axioms [propext, Classical.choice, Quot.sound], canonical statement+definitions 27949/32768 bytes, self-constants 0."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA26a4AbE8b9494267DE77432d19eD8910D465160",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Original formalization: chose the scanX64Func invention defect after multi-lane hunt 2027-01-01, screened duplicates fresh, built the five-arm PT_LOAD witness statement and shallow decide proof, verified locally with canonical replica."
+  },
+  "limitations": "Discovery-function defect only: downstream verifyX64Elf instruction matching fails closed on these slices, so this does not by itself certify a wrong .rodata/GOT address in checkLinkedElfX64; it makes the discovered layout wrong and can reject or mislocate. Witnesses are one literal PT_LOAD File value, not a parsed ELF from a real rustc output; the index witness uses an expected rip+rcx*8 form that real proved programs may not emit. No claim about other scan arms beyond lea/mov/GOT/ALU/movzx, or about the AArch64 scan (covered by #6606)."
+}
